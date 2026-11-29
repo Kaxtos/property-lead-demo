@@ -12,10 +12,36 @@ tr.new td{background:#14532d;animation:f 3s forwards}@keyframes f{to{background:
 a.call{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;font-weight:bold;padding:7px 14px;border-radius:10px;font-size:20px}
 .sb{border:0;border-radius:8px;padding:9px 12px;margin-right:6px;font-size:15px;font-weight:bold;background:#334155;color:#cbd5e1;cursor:pointer}
 .sb.on.s0{background:#0284c7;color:#fff}.sb.on.s1{background:#16a34a;color:#fff}.sb.on.s2{background:#d97706;color:#fff}.sb.on.s3{background:#7c3aed;color:#fff}
+
+button.nm{color:#7dd3fc;text-decoration:underline;cursor:pointer;font-weight:bold;background:none;border:0;font-size:22px;text-align:left;padding:0;font-family:inherit}
+#ov{display:none;position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:9;overflow:auto}
+#md{background:#1e293b;max-width:640px;margin:24px auto;border-radius:16px;padding:22px;color:#e2e8f0;font-size:18px}
+#md h2{margin:0 0 4px;font-size:26px;color:#fff}#md .pp{color:#94a3b8;font-size:16px;margin-bottom:10px}
+#md label{display:block;font-weight:bold;margin:12px 0 4px;font-size:15px;color:#94a3b8}
+#md input,#md textarea{width:100%;padding:11px;border:1px solid #475569;border-radius:8px;font-size:17px;background:#0f172a;color:#fff;font-family:inherit;box-sizing:border-box}
+#md .row2{display:flex;gap:12px}#md .row2>div{flex:1}
+#bk{margin-top:16px;border-radius:12px;padding:14px;background:#0f172a;border:2px dashed #475569;font-size:18px}
+#bk.ok{border:2px solid #7c3aed;background:#2e1065}
+.btn2{border:0;border-radius:10px;padding:12px 18px;font-size:17px;font-weight:bold;cursor:pointer;margin:6px 8px 0 0}
+.bs{background:#7c3aed;color:#fff}.bg{background:#16a34a;color:#fff}.bx{background:#334155;color:#cbd5e1}
+#sv{color:#4ade80;font-weight:bold;margin-left:6px}
 </style></head><body>
-<h1>Lead CRM, live</h1><div class="sub">New leads appear within seconds. Tap a number to call, tap a status to update it.</div>
-<div class="stats"><div class="st n"><b id="n0">0</b>New</div><div class="st c"><b id="n1">0</b>Called</div><div class="st v"><b id="n3">0</b>Viewing booked</div><div class="st f"><b id="n2">0</b>Follow-up</div></div>
-<table><thead><tr><th>Time</th><th>Name</th><th>Phone</th><th>Property</th><th>Viewing</th><th>Status</th></tr></thead><tbody id="t"></tbody></table>
+<h1>Lead CRM, ζωντανά</h1><div class="sub">Τα νέα αιτήματα εμφανίζονται σε λίγα δευτερόλεπτα. Πατήστε το όνομα για λεπτομέρειες και επεξεργασία, ή μια κατάσταση για αλλαγή.</div>
+<div class="stats"><div class="st n"><b id="n0">0</b>Νέο</div><div class="st c"><b id="n1">0</b>Κλήθηκε</div><div class="st v"><b id="n3">0</b>Προβολή κλεισμένη</div><div class="st f"><b id="n2">0</b>Επαναπροσέγγιση</div></div>
+<table><thead><tr><th>Ώρα</th><th>Όνομα</th><th>Τηλέφωνο</th><th>Ακίνητο</th><th>Προβολή</th><th>Κατάσταση</th></tr></thead><tbody id="t"></tbody></table>
+<div id="ov"><div id="md">
+<h2 id="mn">-</h2><div class="pp" id="mp"></div>
+<label>Όνομα</label><input id="fn">
+<label>Τηλέφωνο</label><input id="fp" type="tel">
+<label>Email</label><input id="fe" type="email" placeholder="όνομα@παράδειγμα.com">
+<label>Σημειώσεις</label><textarea id="fo" rows="3" placeholder="π.χ. προτιμά απογευματινές ώρες"></textarea>
+<div id="bk"><b>📅 Κράτηση προβολής</b>
+<div class="row2"><div><label>Ημερομηνία</label><input id="fd" type="date"></div><div><label>Ώρα</label><input id="ft" type="time"></div></div>
+<div id="bs" style="margin-top:8px;color:#c4b5fd"></div>
+<button class="btn2 bs" id="bb" onclick="book()">Κλείσιμο προβολής</button></div>
+<div style="margin-top:10px"><label>Κατάσταση</label><div id="ms"></div></div>
+<button class="btn2 bg" onclick="saveM()">Αποθήκευση</button><button class="btn2 bx" onclick="closeM()">Κλείσιμο</button><span id="sv"></span>
+</div></div>
 <script>
 var API="https://script.google.com/macros/s/AKfycbxPXCeYYG98hjtLjbihBnbsRE0tZg8AWPBKsehcXHTrsM_ofvCSm6l3L0bcjSj1uPGK9g/exec";
 function q(p){var u=API+"?";for(var k in p)u+=encodeURIComponent(k)+"="+encodeURIComponent(p[k])+"&";return u;}
@@ -25,21 +51,41 @@ withSuccessHandler:function(f){return mkRun(f,bad);},
 withFailureHandler:function(f){return mkRun(ok,f);},
 submitLead:function(l){call({page:"submit",name:l.name,phone:l.phone,need:l.need},ok,bad);},
 setStatus:function(r,s){call({page:"status",row:r,status:s},ok,bad);},
+updateLead:function(f){var p={page:"update"};for(var k in f)p[k]=f[k];call(p,ok,bad);},
 getLeadsForPage:function(){call({page:"data"},ok,bad);}
 };}
 var google={script:{run:mkRun()}};
 </script>
 <script>
-var ST=['New','Called','Follow-up','Viewing booked'],ORD=[0,1,3,2],seen=null,local={};
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
+var ST=['Νέο','Κλήθηκε','Επαναπροσέγγιση','Προβολή κλεισμένη'],ORD=[0,1,3,2],seen=null,local={},cur=null,mst=0;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
+function fd(d){return d?d.split('-').reverse().join('/'):'';}
 function setS(row,i){local[row]={v:i,t:Date.now()};google.script.run.withSuccessHandler(load).setStatus(row,i);load2(window._rows);}
 function stOf(r){var l=local[r.row];if(l&&Date.now()-l.t<6000)return l.v;return r.status;}
+function rowOf(n){var a=window._rows||[];for(var i=0;i<a.length;i++)if(a[i].row===n)return a[i];return null;}
 function load2(rows){if(!rows)return;var key=function(r){return r.row};var old=seen||[];var c=[0,0,0,0];
 document.getElementById('t').innerHTML=rows.map(function(r){var s=stOf(r);c[s]++;var isNew=seen&&old.indexOf(key(r))<0;
-var b=ORD.map(function(i){var n=ST[i];return '<button class="sb s'+i+(s===i?' on':'')+'" onclick="setS('+r.row+','+i+')">'+n+'</button>';}).join('');
-return '<tr'+(isNew?' class="new"':'')+'><td>'+esc(r.time)+'</td><td>'+esc(r.name)+'</td><td><a class="call" href="tel:'+esc(r.tel)+'" target="_top">\uD83D\uDCDE '+esc(r.phone)+'</a></td><td>'+esc(r.need)+'</td><td>'+(r.view?'\uD83D\uDCC5 '+esc(r.view.split('-').reverse().join('/')):'<span style="color:#64748b">-</span>')+'</td><td>'+b+'</td></tr>';}).join('');
+var b=ORD.map(function(i){return '<button class="sb s'+i+(s===i?' on':'')+'" onclick="setS('+r.row+','+i+')">'+ST[i]+'</button>';}).join('');
+var vw=r.view?'\uD83D\uDCC5 '+esc(fd(r.view))+(r.vtime?'<br>'+esc(r.vtime):''):'<span style="color:#64748b">-</span>';
+return '<tr'+(isNew?' class="new"':'')+'><td>'+esc(r.time)+'</td><td><button class="nm" onclick="openM('+r.row+')">'+esc(r.name)+'</button></td><td><a class="call" href="tel:'+esc(r.tel)+'" target="_top">\uD83D\uDCDE '+esc(r.phone)+'</a></td><td>'+esc(r.need)+'</td><td>'+vw+'</td><td>'+b+'</td></tr>';}).join('');
 for(var i=0;i<4;i++)document.getElementById('n'+i).textContent=c[i];
 seen=rows.map(key);}
+function renderMS(){document.getElementById('ms').innerHTML=ORD.map(function(i){return '<button class="sb s'+i+(mst===i?' on':'')+'" onclick="mst='+i+';renderMS()">'+ST[i]+'</button>';}).join('');}
+function bkTxt(){var d=document.getElementById('fd').value,t=document.getElementById('ft').value;var e=document.getElementById('bs');
+if(mst===3&&d){e.textContent='\u2705 Προβολή κλεισμένη: '+fd(d)+(t?' στις '+t:'');document.getElementById('bk').className='ok';}else{e.textContent=d?'Προβολή προγραμματισμένη: '+fd(d)+(t?' στις '+t:'')+' (δεν έχει κλείσει ακόμη)':'Δεν έχει οριστεί ημερομηνία προβολής.';document.getElementById('bk').className='';}}
+function openM(n){var r=rowOf(n);if(!r)return;cur=n;mst=stOf(r);
+document.getElementById('mn').textContent=r.name;document.getElementById('mp').textContent=r.need;
+document.getElementById('fn').value=r.name;document.getElementById('fp').value=r.phone;document.getElementById('fe').value=r.email||'';document.getElementById('fo').value=r.notes||'';
+document.getElementById('fd').value=r.view||'';document.getElementById('ft').value=r.vtime||'';document.getElementById('sv').textContent='';
+renderMS();bkTxt();document.getElementById('ov').style.display='block';}
+function closeM(){cur=null;document.getElementById('ov').style.display='none';}
+function book(){var d=document.getElementById('fd').value;if(!d){document.getElementById('bs').textContent='Επιλέξτε πρώτα ημερομηνία προβολής.';return;}mst=3;renderMS();saveM();}
+function saveM(){if(cur==null)return;var n=cur;
+var f={row:n,name:document.getElementById('fn').value,phone:document.getElementById('fp').value,email:document.getElementById('fe').value,notes:document.getElementById('fo').value,view:document.getElementById('fd').value,vtime:document.getElementById('ft').value,status:mst};
+local[n]={v:mst,t:Date.now()};
+var sv=document.getElementById('sv');sv.textContent='Αποθήκευση...';
+google.script.run.withSuccessHandler(function(){sv.textContent='\u2714 Αποθηκεύτηκε';document.getElementById('mn').textContent=f.name;bkTxt();load();}).withFailureHandler(function(){sv.style.color='#f87171';sv.textContent='Σφάλμα, δοκιμάστε ξανά';}).updateLead(f);}
+['fd','ft'].forEach(function(i){document.getElementById(i).addEventListener('change',bkTxt);});
 function load(){google.script.run.withSuccessHandler(function(rows){window._rows=rows;load2(rows);}).getLeadsForPage();}
 load();setInterval(load,2000);
 </script></body></html>
