@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz host</title><link rel="stylesheet" href="common.css"><script src="questions.js"></script>
+<style>.wrap{max-width:1100px}.qt{font-size:40px;margin:10px 0}.opts{grid-template-columns:1fr 1fr}.opt{font-size:30px;cursor:default}.cnt{float:right;font-size:44px;font-weight:bold}
+.row{display:flex;justify-content:space-between;background:#312e81;border-radius:10px;padding:12px 18px;margin:8px 0;font-size:28px}.top{display:flex;gap:10px;align-items:center}small{color:#a5b4fc}</style></head><body><div class="wrap" id="app"></div>
+<script>
+var A=QUIZ.api,K=location.hash.slice(1),app=document.getElementById('app'),SH=['▲','◆','●','■'],Q=QUIZ.questions,N=Q.length,DUR=QUIZ.dur;
+var qi=-1,phase='lobby',t0=0,off=0,players={},ans={},scores={},timer=null,busy=false;
+function api(p){p.k=K;var u=A+'?';for(var k in p)u+=encodeURIComponent(k)+'='+encodeURIComponent(p[k])+'&';return fetch(u,{credentials:'omit',cache:'no-store'}).then(function(r){return r.json()});}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function pts(i,id){var a=(ans[i]||{})[id];if(!a||a.c!==Q[i].c)return 0;return Math.round(1000-500*Math.min(1,a.t/(DUR*1000)));}
+function compute(){scores={};Object.keys(players).forEach(function(id){scores[id]=0;for(var i=0;i<=qi;i++){if(i<qi||phase!=='q')scores[id]+=pts(i,id);}});}
+function board(){compute();var b=Object.keys(players).map(function(id){return{id:id,n:players[id].n,s:scores[id]}});b.sort(function(x,y){return y.s-x.s});return b;}
+function post(g){return api({a:'host',g:JSON.stringify(g)}).then(function(r){if(g.phase==='q')t0=r.t0;return r;});}
+function pub(extra){var g={phase:phase,qi:qi,n:N,dur:DUR,t0:t0};if(qi>=0&&qi<N){g.q=Q[qi].q;g.o=Q[qi].o;}for(var k in extra||{})g[k]=extra[k];return g;}
+function startQ(){qi++;if(qi>=N)return finish();phase='q';ans[qi]={};post(pub()).then(function(){show();});}
+function reveal(){if(phase!=='q')return;phase='reveal';var b=board(),sc={},rk={};b.forEach(function(x,i){sc[x.id]=x.s;rk[x.id]=i+1});post(pub({c:Q[qi].c,why:Q[qi].why,sc:sc,rk:rk})).then(show);}
+function finish(){phase='end';qi=N-1;var b=board(),sc={},rk={};b.forEach(function(x,i){sc[x.id]=x.s;rk[x.id]=i+1});post({phase:'end',qi:N,n:N,sc:sc,rk:rk}).then(show);}
+function counts(){var c=[0,0,0,0],a=ans[qi]||{};Object.keys(a).forEach(function(id){c[a[id].c]++});return c;}
+function show(){
+ var pl=Object.keys(players).length;
+ if(phase==='lobby'){app.innerHTML='<h1>'+esc(QUIZ.title)+'</h1><div class="card"><div class="big">Άνοιξε στο κινητό σου:</div><div class="big" style="color:#facc15;word-break:break-all">'+esc(location.origin+location.pathname.replace('host.html',''))+'</div></div><div class="big">Παίκτες: '+pl+'</div><div>'+Object.keys(players).map(function(i){return '<span class="card" style="display:inline-block;margin:4px">'+esc(players[i].n)+'</span>'}).join('')+'</div><p><button class="go" onclick="startQ()"'+(pl?'':' disabled')+'>Έναρξη</button> <button class="go" style="background:#475569;font-size:16px" onclick="resetAll()">Μηδενισμός παικτών</button></p>';return;}
+ if(phase==='q'){var c=counts(),done=Object.keys(ans[qi]||{}).length,left=Math.max(0,DUR-(Date.now()+off-t0)/1000);
+  app.innerHTML='<div class="top mut">Ερώτηση '+(qi+1)+' / '+N+'<span style="flex:1"></span><span class="cnt" id="tm">'+Math.ceil(left)+'</span></div><div class="bar"><i style="width:'+(left/DUR*100)+'%"></i></div><div class="qt">'+esc(Q[qi].q)+'</div><div class="mut big">Απαντήσεις: '+done+' / '+pl+'</div><div class="opts">'+Q[qi].o.map(function(t,i){return '<div class="opt c'+i+'">'+SH[i]+'  '+esc(t)+'</div>'}).join('')+'</div>';
+  if(left<=0||(pl&&done>=pl))reveal();return;}
+ if(phase==='reveal'){var c2=counts(),b=board().slice(0,5);
+  app.innerHTML='<div class="mut">Ερώτηση '+(qi+1)+' / '+N+'</div><div class="qt">'+esc(Q[qi].q)+'</div><div class="opts">'+Q[qi].o.map(function(t,i){return '<div class="opt c'+i+(i===Q[qi].c?' ok':' dim')+'">'+SH[i]+'  '+esc(t)+' <span class="cnt">'+c2[i]+'</span></div>'}).join('')+'</div><div class="card">'+esc(Q[qi].why||'')+'</div><h2>Κατάταξη</h2>'+b.map(function(x,i){return '<div class="row"><span>'+(i+1)+'. '+esc(x.n)+'</span><b>'+x.s+'</b></div>'}).join('')+'<p><button class="go" onclick="startQ()">'+(qi+1>=N?'Τελικά αποτελέσματα':'Επόμενη ερώτηση')+'</button></p>';return;}
+ if(phase==='end'){var b2=board();app.innerHTML='<h1>Τελικά αποτελέσματα</h1>'+b2.slice(0,8).map(function(x,i){return '<div class="row"><span>'+['🥇','🥈','🥉'][i]+' '+(i+1)+'. '+esc(x.n)+'</span><b>'+x.s+'</b></div>'}).join('');}
+}
+function resetAll(){api({a:'reset'}).then(function(){qi=-1;phase='lobby';players={};ans={};show();});}
+function poll(){if(phase==='end'){setTimeout(poll,3000);return;}
+ api({a:'players'}).then(function(r){if(!r.ok){app.innerHTML='<h1>Λάθος κλειδί host.</h1>';return;}off=r.now-Date.now();players=r.p;if(phase==='q'){ans[qi]=r.a[qi]||{};}show();}).catch(function(){}).then(function(){setTimeout(poll,phase==='q'?900:1500)});}
+api({a:'reset'}).then(function(){show();poll();});
+</script></body></html>
