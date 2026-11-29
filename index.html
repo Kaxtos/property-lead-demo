@@ -30,6 +30,7 @@ input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-si
 <div id="form"><h2>Request a callback</h2><div class="chosen" id="ch"></div>
 <label>Name</label><input id="name" autocomplete="name">
 <label>Phone</label><input id="phone" type="tel" autocomplete="tel" placeholder="+357 99 123456">
+<label>Preferred viewing date</label><input id="view" type="date">
 <button id="b" onclick="go()">Send request</button><div class="err" id="e"></div></div></div>
 <div id="ok"><h1>Thank you!</h1><p>Your request was received. We will call you soon.</p></div>
 </div>
@@ -40,7 +41,7 @@ function call(p,ok,bad,pick){fetch(q(p),{credentials:"omit",cache:"no-store"}).t
 function mkRun(ok,bad){return {
 withSuccessHandler:function(f){return mkRun(f,bad);},
 withFailureHandler:function(f){return mkRun(ok,f);},
-submitLead:function(l){call({page:"submit",name:l.name,phone:l.phone,need:l.need},ok,bad);},
+submitLead:function(l){call({page:"submit",name:l.name,phone:l.phone,need:l.need,view:l.view||""},ok,bad);},
 setStatus:function(r,s){call({page:"status",row:r,status:s},ok,bad);},
 getLeadsForPage:function(){call({page:"data"},ok,bad);}
 };}
@@ -51,7 +52,7 @@ var P=[{id:'P1',ic:'🏢',bg:'#dbeafe',t:'2-bedroom apartment',ty:'Apartment',l:
 {id:'P2',ic:'🏡',bg:'#dcfce7',t:'3-bedroom house',ty:'House',l:'Paphos, Peyia',p:'€320,000'},
 {id:'P3',ic:'🏙️',bg:'#fef3c7',t:'1-bedroom apartment',ty:'Apartment',l:'Larnaca, Finikoudes',p:'€140,000'},
 {id:'P4',ic:'🏖️',bg:'#fce7f3',t:'4-bedroom villa with pool',ty:'Villa',l:'Ayia Napa',p:'€650,000'}];
-var sel='';
+var sel='';document.getElementById('view').min=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 var g=document.getElementById('g');
 P.forEach(function(x){var d=document.createElement('div');d.className='card';d.id='c'+x.id;
 d.innerHTML='<div class="img" style="background:'+x.bg+'">'+x.ic+'<span class="badge">'+x.ty+'</span></div><div class="body"><div class="price">'+x.p+'</div><div class="title">'+x.t+'</div><div class="loc">📍 '+x.l+'</div><button class="btn">I am interested</button></div>';
@@ -64,5 +65,5 @@ if(!sel||!n||!p){e.style.display='block';e.textContent='Please enter name and ph
 document.getElementById('b').disabled=true;
 google.script.run.withSuccessHandler(function(){document.getElementById('main').style.display='none';document.getElementById('ok').style.display='block';window.scrollTo(0,0);})
 .withFailureHandler(function(){document.getElementById('b').disabled=false;e.style.display='block';e.textContent='Error, try again.';})
-.submitLead({name:n,phone:p,need:sel});}
+.submitLead({name:n,phone:p,need:sel,view:document.getElementById('view').value});}
 </script></body></html>
