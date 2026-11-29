@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz</title><link rel="stylesheet" href="common.css"><script>document.write('<script src="questions.js?'+Date.now()+'"><\/script>')</script></head><body><div class="wrap" id="app"></div>
 <script>
 var A=QUIZ.api,app=document.getElementById('app'),SH=['▲','◆','●','■'];
-var id=localStorage.qzid||(localStorage.qzid=Math.random().toString(36).slice(2,10)),name=localStorage.qzname||'',joined=false,off=0,last=null,key='',picked=null;
-function api(p){var u=A+'?';for(var k in p)u+=encodeURIComponent(k)+'='+encodeURIComponent(p[k])+'&';return fetch(u,{credentials:'omit',cache:'no-store'}).then(function(r){return r.json()});}
+var pidq=new URLSearchParams(location.search).get('pid');var id=pidq||localStorage.qzid||(localStorage.qzid=Math.random().toString(36).slice(2,10)),name=localStorage.qzname||'',joined=false,off=0,last=null,key='',picked=null;
+function api(p,ms){var u=A+'?';for(var k in p)u+=encodeURIComponent(k)+'='+encodeURIComponent(p[k])+'&';var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||8000);return fetch(u,{credentials:'omit',cache:'no-store',signal:c.signal}).then(function(r){return r.json()}).then(function(j){clearTimeout(t);return j},function(e){clearTimeout(t);throw e});}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var AV=['🦊','🐼','🦁','🐸','🐙','🦄','🐯','🐵','🐧','🦉','🐢','🚀'],av=localStorage.qzav||AV[Math.floor(Math.random()*AV.length)];
 function setAv(a){av=a;localStorage.qzav=a;var b=document.querySelectorAll('.av');for(var i=0;i<b.length;i++)b[i].style.outline=b[i].innerText===a?'4px solid #facc15':'none';}
@@ -13,7 +13,7 @@ function render(s){
  var k=g.phase+':'+g.qi+':'+(s.mine===null?'n':'y')+':'+(picked===null?'n':'y');
  if(g.phase==='lobby'){k='lobby'+s.n; if(k!==last)app.innerHTML='<h1>Είσαι μέσα, '+esc(s.me.n)+'!</h1><p class="big">Περιμένουμε να ξεκινήσει ο παρουσιαστής…</p><p class="mut">Παίκτες: '+s.n+'</p>';last=k;return;}
  if(g.phase==='q'){
-  if(s.mine!==null||picked!==null){ if(last!=='w'+g.qi)app.innerHTML='<h1>Απαντήθηκε ✓</h1><p class="big">Περιμένουμε τους υπόλοιπους…</p>';last='w'+g.qi;return;}
+  if(s.mine!==null||picked!==null){var okk=s.mine!==null,kk2='w'+g.qi+(okk?'y':'n');if(last!==kk2)app.innerHTML=okk?'<h1>Απαντήθηκε ✓</h1><p class="big">Περιμένουμε τους υπόλοιπους…</p>':'<h1>Αποστολή…</h1><p class="big">Η απάντησή σου στέλνεται</p>';last=kk2;if(!okk)sendAns();return;}
   if(last!=='q'+g.qi){picked=null;var h='<div class="mut">Ερώτηση '+(g.qi+1)+' / '+g.n+'</div><div class="bar"><i id="tb" style="width:100%"></i></div><h2>'+esc(g.q)+'</h2><div class="opts">';
    g.o.forEach(function(t,i){h+='<button class="opt c'+i+'" onclick="pick('+i+')">'+SH[i]+'  '+esc(t)+'</button>';});app.innerHTML=h+'</div>';last='q'+g.qi;}
   var left=Math.max(0,1-((Date.now()+off-g.t0)/1000)/g.dur);var tb=document.getElementById('tb');if(tb)tb.style.width=(left*100)+'%';return;}
@@ -22,7 +22,9 @@ function render(s){
   var kk='r'+g.qi+(mine===null?'n':mine);if(last!==kk)app.innerHTML='<h1>'+(mine===null?'Δεν απάντησες':right?'Σωστό! ✓':'Λάθος ✗')+'</h1><p class="big">Σκορ: '+sc+' · Θέση: '+rk+'</p><div class="card">Σωστή απάντηση: <b>'+esc(g.o[g.c])+'</b><br><span class="mut">'+esc(g.why||'')+'</span></div>';last=kk;return;}
  if(g.phase==='end'){var e2='e';if(last!==e2)app.innerHTML='<h1>Τέλος!</h1><p class="big">Τελική θέση: '+((g.rk&&g.rk[id])||'-')+'</p><p class="big">Σκορ: '+((g.sc&&g.sc[id])||0)+'</p><p class="mut">Ευχαριστούμε που παίξατε.</p>';last=e2;}
 }
-function pick(i){picked=i;var q=window._g.qi;app.innerHTML='<h1>Απαντήθηκε ✓</h1><p class="big">Περιμένουμε τους υπόλοιπους…</p>';last='w'+q;api({a:'ans',id:id,qi:q,c:i});}
-function poll(){api({a:'state',id:id}).then(function(s){off=s.now-Date.now();window._g=s.g;if(s.g.qi!==window._lq){picked=null;window._lq=s.g.qi;}render(s);}).catch(function(){}).then(function(){setTimeout(poll,1000)});}
+var sentOk=null;
+function sendAns(){if(picked===null)return;var q=window._g.qi,c=picked;api({a:'ans',id:id,qi:q,c:c}).then(function(r){if(r&&r.ok&&window._g.qi===q){sentOk=q;}}).catch(function(){});}
+function pick(i){if(picked!==null)return;picked=i;sentOk=null;var q=window._g.qi;app.innerHTML='<h1>Αποστολή…</h1><p class="big">Η απάντησή σου στέλνεται</p>';last='w'+q;sendAns();}
+function poll(){api({a:'state',id:id}).then(function(s){off=s.now-Date.now();window._g=s.g;if(s.g.qi!==window._lq){picked=null;window._lq=s.g.qi;}render(s);}).catch(function(){}).then(function(){setTimeout(poll,1500)});}
 poll();
 </script></body></html>
