@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz</title><link rel="stylesheet" href="common.css"><script src="questions.js"></script></head><body><div class="wrap" id="app"></div>
+<!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz</title><link rel="stylesheet" href="common.css"><script>document.write('<script src="questions.js?'+Date.now()+'"><\/script>')</script></head><body><div class="wrap" id="app"></div>
 <script>
 var A=QUIZ.api,app=document.getElementById('app'),SH=['▲','◆','●','■'];
 var id=localStorage.qzid||(localStorage.qzid=Math.random().toString(36).slice(2,10)),name=localStorage.qzname||'',joined=false,off=0,last=null,key='',picked=null;
