@@ -5,17 +5,17 @@ h1{margin:0 0 4px;font-size:32px}.sub{color:#94a3b8;margin-bottom:14px;font-size
 .stats{display:flex;gap:14px;margin-bottom:16px;flex-wrap:wrap}
 .st{background:#1e293b;border-radius:12px;padding:10px 18px;font-size:16px;color:#94a3b8}
 .st b{display:block;font-size:34px;color:#fff}
-.st.n b{color:#38bdf8}.st.c b{color:#4ade80}.st.f b{color:#fbbf24}
+.st.n b{color:#38bdf8}.st.c b{color:#4ade80}.st.f b{color:#fbbf24}.st.v b{color:#a78bfa}
 table{width:100%;border-collapse:collapse;font-size:22px}
 th{text-align:left;color:#94a3b8;font-size:16px;padding:8px}td{padding:10px 8px;border-top:1px solid #1e293b;vertical-align:middle}
 tr.new td{background:#14532d;animation:f 3s forwards}@keyframes f{to{background:transparent}}
 a.call{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;font-weight:bold;padding:7px 14px;border-radius:10px;font-size:20px}
 .sb{border:0;border-radius:8px;padding:9px 12px;margin-right:6px;font-size:15px;font-weight:bold;background:#334155;color:#cbd5e1;cursor:pointer}
-.sb.on.s0{background:#0284c7;color:#fff}.sb.on.s1{background:#16a34a;color:#fff}.sb.on.s2{background:#d97706;color:#fff}
+.sb.on.s0{background:#0284c7;color:#fff}.sb.on.s1{background:#16a34a;color:#fff}.sb.on.s2{background:#d97706;color:#fff}.sb.on.s3{background:#7c3aed;color:#fff}
 </style></head><body>
 <h1>Lead CRM, live</h1><div class="sub">New leads appear within seconds. Tap a number to call, tap a status to update it.</div>
-<div class="stats"><div class="st n"><b id="n0">0</b>New</div><div class="st c"><b id="n1">0</b>Called</div><div class="st f"><b id="n2">0</b>Follow-up</div></div>
-<table><thead><tr><th>Time</th><th>Name</th><th>Phone</th><th>Property</th><th>Status</th></tr></thead><tbody id="t"></tbody></table>
+<div class="stats"><div class="st n"><b id="n0">0</b>New</div><div class="st c"><b id="n1">0</b>Called</div><div class="st v"><b id="n3">0</b>Viewing booked</div><div class="st f"><b id="n2">0</b>Follow-up</div></div>
+<table><thead><tr><th>Time</th><th>Name</th><th>Phone</th><th>Property</th><th>Viewing</th><th>Status</th></tr></thead><tbody id="t"></tbody></table>
 <script>
 var API="https://script.google.com/macros/s/AKfycbxPXCeYYG98hjtLjbihBnbsRE0tZg8AWPBKsehcXHTrsM_ofvCSm6l3L0bcjSj1uPGK9g/exec";
 function q(p){var u=API+"?";for(var k in p)u+=encodeURIComponent(k)+"="+encodeURIComponent(p[k])+"&";return u;}
@@ -30,15 +30,15 @@ getLeadsForPage:function(){call({page:"data"},ok,bad);}
 var google={script:{run:mkRun()}};
 </script>
 <script>
-var ST=['New','Called','Follow-up'],seen=null,local={};
+var ST=['New','Called','Follow-up','Viewing booked'],ORD=[0,1,3,2],seen=null,local={};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
 function setS(row,i){local[row]={v:i,t:Date.now()};google.script.run.withSuccessHandler(load).setStatus(row,i);load2(window._rows);}
 function stOf(r){var l=local[r.row];if(l&&Date.now()-l.t<6000)return l.v;return r.status;}
-function load2(rows){if(!rows)return;var key=function(r){return r.row};var old=seen||[];var c=[0,0,0];
+function load2(rows){if(!rows)return;var key=function(r){return r.row};var old=seen||[];var c=[0,0,0,0];
 document.getElementById('t').innerHTML=rows.map(function(r){var s=stOf(r);c[s]++;var isNew=seen&&old.indexOf(key(r))<0;
-var b=ST.map(function(n,i){return '<button class="sb s'+i+(s===i?' on':'')+'" onclick="setS('+r.row+','+i+')">'+n+'</button>';}).join('');
-return '<tr'+(isNew?' class="new"':'')+'><td>'+esc(r.time)+'</td><td>'+esc(r.name)+'</td><td><a class="call" href="tel:'+esc(r.tel)+'" target="_top">\uD83D\uDCDE '+esc(r.phone)+'</a></td><td>'+esc(r.need)+'</td><td>'+b+'</td></tr>';}).join('');
-for(var i=0;i<3;i++)document.getElementById('n'+i).textContent=c[i];
+var b=ORD.map(function(i){var n=ST[i];return '<button class="sb s'+i+(s===i?' on':'')+'" onclick="setS('+r.row+','+i+')">'+n+'</button>';}).join('');
+return '<tr'+(isNew?' class="new"':'')+'><td>'+esc(r.time)+'</td><td>'+esc(r.name)+'</td><td><a class="call" href="tel:'+esc(r.tel)+'" target="_top">\uD83D\uDCDE '+esc(r.phone)+'</a></td><td>'+esc(r.need)+'</td><td>'+(r.view?'\uD83D\uDCC5 '+esc(r.view.split('-').reverse().join('/')):'<span style="color:#64748b">-</span>')+'</td><td>'+b+'</td></tr>';}).join('');
+for(var i=0;i<4;i++)document.getElementById('n'+i).textContent=c[i];
 seen=rows.map(key);}
 function load(){google.script.run.withSuccessHandler(function(rows){window._rows=rows;load2(rows);}).getLeadsForPage();}
 load();setInterval(load,2000);
