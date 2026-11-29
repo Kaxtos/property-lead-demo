@@ -4,10 +4,12 @@ var A=QUIZ.api,app=document.getElementById('app'),SH=['▲','◆','●','■'];
 var id=localStorage.qzid||(localStorage.qzid=Math.random().toString(36).slice(2,10)),name=localStorage.qzname||'',joined=false,off=0,last=null,key='',picked=null;
 function api(p){var u=A+'?';for(var k in p)u+=encodeURIComponent(k)+'='+encodeURIComponent(p[k])+'&';return fetch(u,{credentials:'omit',cache:'no-store'}).then(function(r){return r.json()});}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function join(){var v=document.getElementById('nm').value.trim();if(!v)return;name=v;localStorage.qzname=v;api({a:'join',id:id,n:v}).then(function(){joined=true;poll();});}
+var AV=['🦊','🐼','🦁','🐸','🐙','🦄','🐯','🐵','🐧','🦉','🐢','🚀'],av=localStorage.qzav||AV[Math.floor(Math.random()*AV.length)];
+function setAv(a){av=a;localStorage.qzav=a;var b=document.querySelectorAll('.av');for(var i=0;i<b.length;i++)b[i].style.outline=b[i].innerText===a?'4px solid #facc15':'none';}
+function join(){var v=document.getElementById('nm').value.trim();if(!v)return;name=v;localStorage.qzname=v;localStorage.qzav=av;api({a:'join',id:id,n:av+' '+v}).then(function(){joined=true;poll();});}
 function render(s){
  var g=s.g;
- if(!s.me){app.innerHTML='<h1>Quiz</h1><p class="mut">Γράψε το όνομά σου</p><input id="nm" maxlength="20" value="'+esc(name)+'" placeholder="Όνομα"><button class="go" onclick="join()">Μπες στο παιχνίδι</button>';last='join';return;}
+ if(!s.me){if(last==='join')return;app.innerHTML='<h1>Quiz</h1><p class="mut">Διάλεξε avatar και γράψε όνομα ή ψευδώνυμο</p><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:6px">'+AV.map(function(a){return '<button class="av" onclick="setAv(this.innerText)" style="font-size:30px;background:#312e81;border:0;border-radius:12px;padding:8px'+(a===av?';outline:4px solid #facc15':'')+'">'+a+'</button>'}).join('')+'</div><input id="nm" maxlength="14" value="'+esc(name)+'" placeholder="Όνομα ή ψευδώνυμο"><button class="go" onclick="join()">Μπες στο παιχνίδι</button>';last='join';return;}
  var k=g.phase+':'+g.qi+':'+(s.mine===null?'n':'y')+':'+(picked===null?'n':'y');
  if(g.phase==='lobby'){k='lobby'+s.n; if(k!==last)app.innerHTML='<h1>Είσαι μέσα, '+esc(s.me.n)+'!</h1><p class="big">Περιμένουμε να ξεκινήσει ο παρουσιαστής…</p><p class="mut">Παίκτες: '+s.n+'</p>';last=k;return;}
  if(g.phase==='q'){
