@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz host</title><link rel="stylesheet" href="common.css"><script src="questions.js"></script>
+<!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz host</title><link rel="stylesheet" href="common.css"><script>document.write('<script src="questions.js?'+Date.now()+'"><\/script>')</script>
 <style>.ctl button{margin:4px 8px 4px 0}.sec{background:#312e81;color:#fff;border:2px solid #4338ca;border-radius:10px;font-size:22px;padding:10px 18px;font-weight:bold}.sec.on{background:#facc15;color:#1e1b4b;border-color:#facc15}.gray{background:#475569!important;font-size:18px!important}.wrap{max-width:1100px}.qt{font-size:40px;margin:10px 0}.opts{grid-template-columns:1fr 1fr}.opt{font-size:30px;cursor:default}.cnt{float:right;font-size:44px;font-weight:bold}
 .row{display:flex;justify-content:space-between;background:#312e81;border-radius:10px;padding:12px 18px;margin:8px 0;font-size:28px}.top{display:flex;gap:10px;align-items:center}small{color:#a5b4fc}</style></head><body><div class="wrap"><div id="app"></div><div id="ctl" style="margin:18px 0"></div></div>
 <script>
@@ -10,7 +10,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function pts(i,id){var a=(ans[i]||{})[id];if(!a||a.c!==Q[i].c)return 0;return Math.round(1000-500*Math.min(1,a.t/(DUR*1000)));}
 function compute(){scores={};Object.keys(players).forEach(function(id){scores[id]=0;for(var i=0;i<=qi;i++){if(i<qi||phase!=='q')scores[id]+=pts(i,id);}});}
 function board(){compute();var b=Object.keys(players).map(function(id){return{id:id,n:players[id].n,s:scores[id]}});b.sort(function(x,y){return y.s-x.s});return b;}
-function post(g){return api({a:'host',g:JSON.stringify(g)}).then(function(r){if(g.phase==='q')t0=r.t0;return r;});}
+function post(g){return api({a:'host',g:JSON.stringify(g)}).then(function(r){off=r.now-Date.now();if(g.phase==='q')t0=r.t0;return r;});}
 function pub(extra){var g={phase:phase,qi:qi,n:N,dur:DUR,t0:t0};if(qi>=0&&qi<N){g.q=Q[qi].q;g.o=Q[qi].o;}for(var k in extra||{})g[k]=extra[k];return g;}
 function startQ(){qi++;if(qi>=N)return finish();phase='q';ans[qi]={};post(pub()).then(function(){show();});}
 function reveal(){if(phase!=='q')return;phase='reveal';var b=board(),sc={},rk={};b.forEach(function(x,i){sc[x.id]=x.s;rk[x.id]=i+1});post(pub({c:Q[qi].c,why:Q[qi].why,sc:sc,rk:rk})).then(show);}
