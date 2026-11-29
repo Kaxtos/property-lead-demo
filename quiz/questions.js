@@ -1,7 +1,7 @@
 // Edit the questions here (GitHub: Kaxtos/property-lead-demo/quiz/questions.js).
 // q = question, o = options (2-4), c = index of the correct option (0 = first), why = short explanation shown after the answer.
 window.QUIZ = {
-  api: "https://script.google.com/macros/s/AKfycbyk72TAG05nKmBMk4tWTivzaf-8fDa61wStOnKgI7mB9NAhx88FqsRP-k26vzAdWS96hw/exec",
+  api: "https://script.google.com/macros/s/AKfycbxkdrdgnqSWmPl0T0oWKuvYRo5_bMD2wycn7TBlYlCeSamMlN2bER9h-LwRhsUmk7Tn/exec",
   dur: 20,
   title: "Μίνι διαγωνισμός",
   questions: [
