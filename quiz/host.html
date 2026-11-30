@@ -12,8 +12,8 @@ function compute(){scores={};Object.keys(players).forEach(function(id){scores[id
 function board(){compute();var b=Object.keys(players).map(function(id){return{id:id,n:players[id].n,s:scores[id]}});b.sort(function(x,y){return y.s-x.s});return b;}
 function post(g){return api({a:'host',g:JSON.stringify(g)}).then(function(r){off=r.now-Date.now();if(g.phase==='q')t0=r.t0;return r;});}
 function pub(extra){var g={phase:phase,qi:qi,n:N,dur:DUR,t0:t0};if(qi>=0&&qi<N){g.q=Q[qi].q;g.o=Q[qi].o;}for(var k in extra||{})g[k]=extra[k];return g;}
-function startQ(){qi++;if(qi>=N)return finish();phase='q';ans[qi]={};post(pub()).then(function(){show();});}
-function reveal(){if(phase!=='q')return;phase='reveal';var b=board(),sc={},rk={};b.forEach(function(x,i){sc[x.id]=x.s;rk[x.id]=i+1});post(pub({c:Q[qi].c,why:Q[qi].why,sc:sc,rk:rk})).then(show);}
+function startQ(){if(busy)return;qi++;if(qi>=N)return finish();ans[qi]={};t0=Date.now()+off;phase='q';post(pub()).then(function(){show();});}
+function reveal(){if(phase!=='q'||busy)return;busy=true;var q0=qi;api({a:'players'}).then(function(r){if(r&&r.ok&&r.a&&r.a[q0])ans[q0]=r.a[q0];},function(){}).then(function(){phase='reveal';var b=board(),sc={},rk={};b.forEach(function(x,i){sc[x.id]=x.s;rk[x.id]=i+1});return post(pub({c:Q[qi].c,why:Q[qi].why,sc:sc,rk:rk}));}).then(function(){busy=false;show();},function(){busy=false;phase='q';});}
 function finish(){phase='end';qi=N-1;var b=board(),sc={},rk={};b.forEach(function(x,i){sc[x.id]=x.s;rk[x.id]=i+1});post({phase:'end',qi:N,n:N,sc:sc,rk:rk}).then(show);}
 function counts(){var c=[0,0,0,0],a=ans[qi]||{};Object.keys(a).forEach(function(id){c[a[id].c]++});return c;}
 function show(){
